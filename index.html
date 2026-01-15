@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>RDM</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --ink:#0b0b12;
+      --card:#ffffff;
+      --line:rgba(0,0,0,.10);
+      --shadow: 0 18px 40px rgba(0,0,0,.10);
+      --shadow2: 0 10px 24px rgba(0,0,0,.08);
+      --r1:24px;
+      --r2:20px;
+      --tap: 320ms;
+      --move: 360ms;
+      --maxw: 420px;
+      --pad: 18px;
+      --glow: 0 0 0 4px rgba(120, 80, 255, .16), 0 0 26px rgba(120, 80, 255, .18);
+      --glow2: 0 0 0 4px rgba(0, 220, 255, .18), 0 0 30px rgba(0, 220, 255, .18);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x:hidden;
+    }
+
+    .app{
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      padding:
+        calc(var(--pad) + env(safe-area-inset-top))
+        var(--pad)
+        calc(var(--pad) + env(safe-area-inset-bottom));
+    }
+
+    .frame{
+      width:min(100%, var(--maxw));
+      position:relative;
+    }
+
+    main{
+      position:relative;
+      width:100%;
+      min-height: calc(100vh - (2*var(--pad)) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      border-radius: 28px;
+    }
+
+    .screens{
+      position:relative;
+      width:100%;
+      min-height:inherit;
+    }
+
+    section{
+      position:absolute;
+      inset:0;
+      padding: 18px 2px 18px 2px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      opacity:0;
+      transform: translateX(26px);
+      pointer-events:none;
+      transition: opacity var(--move) ease, transform var(--move) ease;
+    }
+
+    section.is-active{
+      opacity:1;
+      transform: translateX(0);
+      pointer-events:auto;
+    }
+
+    section.is-exit-left{
+      opacity:0;
+      transform: translateX(-26px);
+      pointer-events:none;
+    }
+
+    .center{
+      flex:1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 10px 0 18px;
+    }
+
+    .btn{
+      -webkit-tap-highlight-color: transparent;
+      border:0;
+      width:100%;
+      min-height: 68px;
+      border-radius: var(--r1);
+      color:#fff;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: .2px;
+      box-shadow: var(--shadow);
+      cursor:pointer;
+      position:relative;
+      overflow:hidden;
+      transform: translateZ(0);
+      transition: transform var(--tap) ease, filter var(--tap) ease;
+      user-select:none;
+    }
+
+    .btn:active{
+      transform: scale(.985);
+      filter: brightness(1.03);
+    }
+
+    .btn-primary{
+      background:
+        radial-gradient(1200px 360px at 10% 0%, rgba(255,255,255,.30), rgba(255,255,255,0) 40%),
+        linear-gradient(120deg, #6d28d9 0%, #ec4899 42%, #22d3ee 100%);
+    }
+
+    .btn-primary::after{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background:
+        radial-gradient(240px 120px at 30% 20%, rgba(255,255,255,.35), rgba(255,255,255,0) 60%),
+        radial-gradient(300px 200px at 70% 80%, rgba(255,255,255,.18), rgba(255,255,255,0) 62%);
+      mix-blend-mode: overlay;
+      opacity:.9;
+      pointer-events:none;
+    }
+
+    .btn-insights{
+      background:
+        radial-gradient(1200px 360px at 10% 0%, rgba(255,255,255,.30), rgba(255,255,255,0) 40%),
+        linear-gradient(120deg, #22c55e 0%, #22d3ee 45%, #a855f7 100%);
+      box-shadow: 0 18px 46px rgba(34, 211, 238, .18), 0 18px 46px rgba(168, 85, 247, .12), 0 16px 34px rgba(0,0,0,.10);
+    }
+
+    .stack{
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      padding: 6px 2px;
+    }
+
+    .card{
+      width:100%;
+      display:flex;
+      align-items:center;
+      gap:14px;
+      padding: 14px 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r2);
+      box-shadow: var(--shadow2);
+      cursor:pointer;
+      -webkit-tap-highlight-color: transparent;
+      user-select:none;
+      position:relative;
+      transform: translateZ(0);
+      transition:
+        transform var(--tap) ease,
+        border-color var(--tap) ease,
+        box-shadow var(--tap) ease,
+        filter var(--tap) ease;
+    }
+
+    .card:active{ transform: scale(.992); }
+
+    .thumb{
+      width:54px;
+      height:54px;
+      border-radius: 16px;
+      overflow:hidden;
+      flex:0 0 auto;
+      background: #f4f4f7;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
+    }
+    .thumb img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+
+    .label{
+      flex:1;
+      font-size: 18px;
+      font-weight: 700;
+      color:#0c0c13;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow:hidden;
+      text-overflow: ellipsis;
+      padding-right: 34px;
+    }
+
+    .tick{
+      position:absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%) scale(.85);
+      width: 22px;
+      height: 22px;
+      opacity:0;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,.14));
+      transition: opacity var(--tap) ease, transform var(--tap) cubic-bezier(.2,1,.2,1);
+    }
+
+    .card.is-selected{
+      border-color: rgba(120,80,255,.55);
+      box-shadow: var(--shadow2), var(--glow);
+      filter: saturate(1.05);
+    }
+
+    .card.is-selected .tick{
+      opacity:1;
+      transform: translateY(-50%) scale(1);
+    }
+
+    .card.is-pop{
+      animation: pop 320ms cubic-bezier(.2,1.4,.2,1) both;
+    }
+
+    @keyframes pop{
+      0%{ transform: scale(.985); }
+      55%{ transform: scale(1.015); }
+      100%{ transform: scale(1.0); }
+    }
+
+    .content-pad{
+      padding-bottom: 92px;
+    }
+
+    .fixed-cta{
+      position:absolute;
+      left:0; right:0; bottom: 0;
+      padding: 14px 2px 0;
+      pointer-events:none;
+    }
+    .fixed-cta .btn{
+      pointer-events:auto;
+    }
+
+    .fx{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index: 50;
+    }
+
+    .confetti{
+      position:absolute;
+      left:0; top:0; right:0; bottom:0;
+      pointer-events:none;
+    }
+
+    .p{
+      position:absolute;
+      left: var(--x);
+      top: -12vh;
+      width: var(--w);
+      height: var(--h);
+      opacity: .98;
+      transform:
+        translate3d(0,0,0)
+        rotate(var(--r));
+      animation:
+        fall var(--d) linear forwards,
+        spin var(--sd) linear infinite;
+      will-change: transform, top, left, opacity;
+      border-radius: var(--br);
+      background: var(--c);
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,.10));
+    }
+
+    .p.circle{ border-radius: 999px; }
+    .p.strip{ border-radius: 8px; }
+
+    @keyframes fall{
+      to{
+        top: 112vh;
+        transform:
+          translate3d(var(--dx), 0, 0)
+          rotate(calc(var(--r) + var(--rr)));
+        opacity: 1;
+      }
+    }
+    @keyframes spin{
+      to{ transform: translate3d(var(--dx), 0, 0) rotate(calc(var(--r) + var(--rr))); }
+    }
+
+    .big-check{
+      position:fixed;
+      left:50%;
+      top:50%;
+      transform: translate(-50%,-50%) scale(.82);
+      width: 132px;
+      height: 132px;
+      border-radius: 34px;
+      background:
+        radial-gradient(260px 140px at 30% 20%, rgba(255,255,255,.38), rgba(255,255,255,0) 60%),
+        linear-gradient(135deg, #22c55e 0%, #22d3ee 45%, #a855f7 100%);
+      box-shadow:
+        0 26px 70px rgba(34, 211, 238, .22),
+        0 26px 70px rgba(168, 85, 247, .14),
+        0 18px 42px rgba(0,0,0,.14);
+      opacity:0;
+      pointer-events:none;
+      z-index: 60;
+      display:grid;
+      place-items:center;
+      filter: saturate(1.03);
+    }
+    .big-check svg{
+      width: 70px;
+      height: 70px;
+      filter: drop-shadow(0 14px 24px rgba(0,0,0,.20));
+    }
+    .big-check.show{
+      animation: checkIn 420ms cubic-bezier(.2,1.4,.2,1) both;
+      opacity:1;
+    }
+    @keyframes checkIn{
+      0%{ transform: translate(-50%,-50%) scale(.72); opacity:0; }
+      55%{ transform: translate(-50%,-50%) scale(1.04); opacity:1; }
+      100%{ transform: translate(-50%,-50%) scale(1); opacity:1; }
+    }
+
+    @media (max-width: 360px){
+      .btn{ font-size: 18px; min-height: 64px; }
+      .label{ font-size: 17px; }
+      .thumb{ width:52px; height:52px; border-radius: 15px; }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      section, .btn, .card, .big-check{ transition:none !important; animation:none !important; }
+      .p{ animation:none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="frame">
+      <main>
+        <div class="screens">
+
+          <section id="screen-home" class="is-active" aria-hidden="false">
+            <div class="center">
+              <button class="btn btn-primary" id="goChoices" type="button">Remote Device Management</button>
+            </div>
+          </section>
+
+          <section id="screen-choices" aria-hidden="true">
+            <div class="stack content-pad" id="choicesStack">
+              <div class="card" data-key="eyes" role="button" tabindex="0">
+                <div class="thumb"><img alt="" src="https://i.ibb.co/gbNG5rZw/faae6c7602029b209fa115770bec7e6d.jpg"></div>
+                <div class="label">Control with eyes</div>
+                <svg class="tick" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M20 7L10.2 16.8 4 10.6" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <div class="card" data-key="tongue" role="button" tabindex="0">
+                <div class="thumb"><img alt="" src="https://i.ibb.co/nq3JzxqM/09e3d1d6e77cad2a925c9c39b6e48b73.jpg"></div>
+                <div class="label">Control with tongue</div>
+                <svg class="tick" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M20 7L10.2 16.8 4 10.6" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <div class="card" data-key="head" role="button" tabindex="0">
+                <div class="thumb"><img alt="" src="https://i.ibb.co/35M5rcKk/d7d7c9be83b8a6510c040c9fd645cd37.jpg"></div>
+                <div class="label">control with head</div>
+                <svg class="tick" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M20 7L10.2 16.8 4 10.6" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <div class="card" data-key="brown" role="button" tabindex="0">
+                <div class="thumb"><img alt="" src="https://i.ibb.co/6cpzXWPS/252b96832ab2dccdbcae387622a12e9b.jpg"></div>
+                <div class="label">control with brown</div>
+                <svg class="tick" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M20 7L10.2 16.8 4 10.6" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="fixed-cta">
+              <button class="btn btn-insights" id="insights" type="button">Get insights</button>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="fx" aria-hidden="true">
+    <div class="confetti" id="confetti"></div>
+  </div>
+
+  <div class="big-check" id="bigCheck" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M20 7L10.2 16.8 4 10.6" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <script>
+    (() => {
+      const home = document.getElementById('screen-home');
+      const choices = document.getElementById('screen-choices');
+      const goChoices = document.getElementById('goChoices');
+      const stack = document.getElementById('choicesStack');
+      const cards = Array.from(stack.querySelectorAll('.card'));
+      const insights = document.getElementById('insights');
+
+      const confettiHost = document.getElementById('confetti');
+      const bigCheck = document.getElementById('bigCheck');
+
+      const selected = new Set();
+      let isTransitioning = false;
+      let fxRunning = false;
+
+      function showChoices() {
+        if (isTransitioning) return;
+        isTransitioning = true;
+
+        home.classList.add('is-exit-left');
+        home.classList.remove('is-active');
+        home.setAttribute('aria-hidden','true');
+
+        choices.classList.add('is-active');
+        choices.classList.remove('is-exit-left');
+        choices.setAttribute('aria-hidden','false');
+
+        setTimeout(() => {
+          home.classList.remove('is-exit-left');
+          isTransitioning = false;
+        }, 420);
+      }
+
+      goChoices.addEventListener('click', showChoices);
+
+      function toggleCard(card) {
+        const key = card.getAttribute('data-key');
+        const willSelect = !selected.has(key);
+
+        if (willSelect) selected.add(key);
+        else selected.delete(key);
+
+        card.classList.toggle('is-selected', willSelect);
+
+        card.classList.remove('is-pop');
+        void card.offsetWidth;
+        card.classList.add('is-pop');
+      }
+
+      cards.forEach(card => {
+        card.addEventListener('click', () => toggleCard(card));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleCard(card);
+          }
+        });
+      });
+
+      function rand(min, max) { return Math.random() * (max - min) + min; }
+      function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+
+      const colors = [
+        '#22d3ee','#a855f7','#ec4899','#fb7185','#f97316','#facc15',
+        '#34d399','#60a5fa','#f472b6','#c084fc','#4ade80','#f59e0b'
+      ];
+
+      function makeParticle() {
+        const el = document.createElement('span');
+        const type = pick(['square','strip','circle']);
+        el.className = 'p ' + (type === 'circle' ? 'circle' : (type === 'strip' ? 'strip' : ''));
+
+        const x = rand(0, 100);
+        const w = type === 'strip' ? rand(6, 10) : rand(8, 12);
+        const h = type === 'strip' ? rand(18, 30) : rand(8, 12);
+        const br = type === 'square' ? rand(2, 6) : (type === 'strip' ? rand(6, 10) : 999);
+
+        const dx = rand(-120, 120).toFixed(1) + 'px';
+        const r = rand(-180, 180).toFixed(0) + 'deg';
+        const rr = rand(-720, 720).toFixed(0) + 'deg';
+
+        const d = rand(2.6, 3.4).toFixed(2) + 's';
+        const sd = rand(0.7, 1.4).toFixed(2) + 's';
+
+        el.style.setProperty('--x', x.toFixed(2) + 'vw');
+        el.style.setProperty('--w', w.toFixed(1) + 'px');
+        el.style.setProperty('--h', h.toFixed(1) + 'px');
+        el.style.setProperty('--br', br.toFixed(1) + 'px');
+        el.style.setProperty('--dx', dx);
+        el.style.setProperty('--r', r);
+        el.style.setProperty('--rr', rr);
+        el.style.setProperty('--d', d);
+        el.style.setProperty('--sd', sd);
+        el.style.setProperty('--c', pick(colors));
+
+        el.style.animationDelay = rand(0, 0.35).toFixed(2) + 's';
+        return el;
+      }
+
+      function clearConfetti() {
+        confettiHost.innerHTML = '';
+      }
+
+      function runConfetti() {
+        if (fxRunning) return;
+        fxRunning = true;
+
+        clearConfetti();
+
+        const count = 280;
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < count; i++) frag.appendChild(makeParticle());
+        confettiHost.appendChild(frag);
+
+        bigCheck.classList.remove('show');
+        bigCheck.style.opacity = '0';
+        void bigCheck.offsetWidth;
+        bigCheck.classList.add('show');
+
+        const totalMs = 3400;
+        setTimeout(() => {
+          bigCheck.classList.remove('show');
+          bigCheck.style.opacity = '0';
+        }, totalMs - 200);
+
+        setTimeout(() => {
+          clearConfetti();
+          fxRunning = false;
+        }, totalMs);
+      }
+
+      insights.addEventListener('click', runConfetti);
+    })();
+  </script>
+</body>
+</html>
